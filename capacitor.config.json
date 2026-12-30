@@ -1,0 +1,14 @@
+{
+  "appId": "com.miei.app",
+  "appName": "米爷杂粮",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.miei.com",
+    "iosScheme": "https",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FB7605"
+  }
+}
