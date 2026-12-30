@@ -8,9 +8,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ios:
-    runs-on: macos-14
+    runs-on: macos-13
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -19,20 +23,25 @@ jobs:
           node-version: '20'
       - name: Show toolchain
         run: |
-          xcodebuild -version
-          node -v
-          pod --version || true
+          xcodebuild -version 2>&1 | tee -a build.log
+          node -v | tee -a build.log
+          pod --version 2>&1 | tee -a build.log || true
       - name: Build unsigned ipa
-        run: bash ci/build_ios.sh
-      - name: Commit artifact to repo
+        run: bash ci/build_ios.sh 2>&1 | tee -a build.log
+      - name: Commit logs and artifact
+        if: always()
         run: |
           git config user.name  "github-actions"
           git config user.email "actions@github.com"
-          git add -f dist/*.ipa
+          git add -f build.log 2>/dev/null || true
+          git add -f dist/*.ipa 2>/dev/null || true
           git commit -m "build: unsigned ipa [skip ci]" || echo "nothing to commit"
           git push || echo "push failed"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: unsigned-ipa
-          path: dist/*.ipa
+          path: |
+            dist/*.ipa
+            build.log
           retention-days: 14
