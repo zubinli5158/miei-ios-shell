@@ -7,8 +7,8 @@ npm install --no-audit --no-fund
 npx cap add ios || true
 npx cap sync ios
 
- echo "== 2. 品牌图标（Muse 出图） =="
-python3 -m pip install --user --quiet pillow
+echo "== 2. 品牌图标（Muse 出图） =="
+python3 -m pip install --user --quiet --break-system-packages pillow || python3 -m pip install --quiet --break-system-packages pillow
 curl -fsSL "https://aka.doubaocdn.com/s/XEqVxu26SW" -o /tmp/src.webp
 file /tmp/src.webp
 python3 - <<'PY'
@@ -32,7 +32,7 @@ for f in sorted(glob.glob(os.path.join(appset, "*.png"))):
 src.resize((1024, 1024), Image.LANCZOS).save(os.path.join(appset, "AppIcon-1024.png"))
 PY
 
- echo "== 3. 版本与显示名 =="
+echo "== 3. 版本与显示名 =="
 PLIST=$(grep -rl "CFBundleDisplayName" ios --include=Info.plist | head -1 || true)
 echo "plist: ${PLIST:-none}"
 if [ -n "${PLIST:-}" ]; then
@@ -40,16 +40,17 @@ if [ -n "${PLIST:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 2" "$PLIST" || true
 fi
 
- echo "== 4. xcodebuild =="
+echo "== 4. xcodebuild =="
 cd ios/App
 xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' \
   -derivedDataPath build -quiet \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-  EXPANDED_CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER=""
+  EXPANDED_CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+  MARKETING_VERSION=1.1 CURRENT_PROJECT_VERSION=2
 cd ../..
 
- echo "== 5. 打 ipa =="
+echo "== 5. 打 ipa =="
 APP=$(ls -d ios/App/build/Build/Products/Release-iphoneos/*.app | head -1)
 echo "app: $APP"
 rm -rf Payload dist
